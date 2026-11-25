@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 系统菜单Mapper XML映射文件 -->
+<mapper namespace="com.homework.mapper.SysMenuMapper">
+
+    <!-- 菜单结果映射 -->
+    <resultMap id="BaseResultMap" type="com.homework.entity.SysMenu">
+        <id column="id" property="id"/>
+        <result column="menu_name" property="menuName"/>
+        <result column="path" property="path"/>
+        <result column="component" property="component"/>
+        <result column="icon" property="icon"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="visible" property="visible"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        `id`, `menu_name`, `path`, `component`, `icon`,
+        `parent_id`, `sort_order`, `visible`, `create_time`
+    </sql>
+
+    <!-- 根据ID查询菜单 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `sys_menu`
+        WHERE `id` = #{id}
+    </select>
+
+    <!-- 查询所有菜单 -->
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `sys_menu`
+        ORDER BY `sort_order` ASC
+    </select>
+
+    <!-- 根据角色ID查询菜单列表 -->
+    <select id="findByRoleId" resultMap="BaseResultMap">
+        SELECT m.`id`, m.`menu_name`, m.`path`, m.`component`, m.`icon`,
+               m.`parent_id`, m.`sort_order`, m.`visible`, m.`create_time`
+        FROM `sys_menu` m
+        INNER JOIN `sys_role_menu` rm ON m.`id` = rm.`menu_id`
+        WHERE rm.`role_id` = #{roleId}
+        ORDER BY m.`sort_order` ASC
+    </select>
+
+    <!-- 新增菜单 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `sys_menu` (`menu_name`, `path`, `component`, `icon`,
+            `parent_id`, `sort_order`, `visible`, `create_time`)
+        VALUES (#{menuName}, #{path}, #{component}, #{icon},
+            #{parentId}, #{sortOrder}, #{visible}, NOW())
+    </insert>
+
+    <!-- 更新菜单 -->
+    <update id="update">
+        UPDATE `sys_menu`
+        <set>
+            <if test="menuName != null and menuName != ''">
+                `menu_name` = #{menuName},
+            </if>
+            <if test="path != null">
+                `path` = #{path},
+            </if>
+            <if test="component != null">
+                `component` = #{component},
+            </if>
+            <if test="icon != null">
+                `icon` = #{icon},
+            </if>
+            <if test="parentId != null">
+                `parent_id` = #{parentId},
+            </if>
+            <if test="sortOrder != null">
+                `sort_order` = #{sortOrder},
+            </if>
+            <if test="visible != null">
+                `visible` = #{visible},
+            </if>
+        </set>
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 根据ID删除菜单 -->
+    <delete id="deleteById">
+        DELETE FROM `sys_menu` WHERE `id` = #{id}
+    </delete>
+
+    <!-- 根据角色ID查询菜单ID列表 -->
+    <select id="findMenuIdsByRoleId" resultType="java.lang.Long">
+        SELECT `menu_id` FROM `sys_role_menu` WHERE `role_id` = #{roleId}
+    </select>
+
+    <!-- 根据角色ID删除角色菜单关联 -->
+    <delete id="deleteRoleMenuByRoleId">
+        DELETE FROM `sys_role_menu` WHERE `role_id` = #{roleId}
+    </delete>
+
+    <!-- 新增角色菜单关联 -->
+    <insert id="insertRoleMenu">
+        INSERT INTO `sys_role_menu` (`role_id`, `menu_id`)
+        VALUES (#{roleId}, #{menuId})
+    </insert>
+
+</mapper>

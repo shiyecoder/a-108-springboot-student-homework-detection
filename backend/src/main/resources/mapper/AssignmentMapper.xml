@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 作业Mapper XML映射文件 -->
+<mapper namespace="com.homework.mapper.AssignmentMapper">
+
+    <!-- 作业结果映射 -->
+    <resultMap id="BaseResultMap" type="com.homework.entity.Assignment">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="description" property="description"/>
+        <result column="course_id" property="courseId"/>
+        <result column="file_type" property="fileType"/>
+        <result column="deadline" property="deadline"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="course_name" property="courseName"/>
+        <result column="submit_count" property="submitCount"/>
+        <result column="total_count" property="totalCount"/>
+        <result column="submit_status" property="submitStatus"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        a.`id`, a.`title`, a.`description`, a.`course_id`, a.`file_type`,
+        a.`deadline`, a.`create_time`, a.`update_time`
+    </sql>
+
+    <!-- 根据ID查询作业 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, c.`course_name`
+        FROM `assignment` a
+        LEFT JOIN `course` c ON a.`course_id` = c.`id`
+        WHERE a.`id` = #{id}
+    </select>
+
+    <!-- 根据课程ID查询作业列表 -->
+    <select id="findByCourseId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, c.`course_name`,
+               (SELECT COUNT(*) FROM `submission` s WHERE s.`assignment_id` = a.`id`) AS submit_count,
+               (SELECT COUNT(*) FROM `course_student` cs2 WHERE cs2.`course_id` = a.`course_id`) AS total_count
+        FROM `assignment` a
+        LEFT JOIN `course` c ON a.`course_id` = c.`id`
+        WHERE a.`course_id` = #{courseId}
+        <if test="title != null and title != ''">
+            AND a.`title` LIKE CONCAT('%', #{title}, '%')
+        </if>
+        ORDER BY a.`create_time` DESC
+    </select>
+
+    <!-- 根据教师ID查询作业列表 -->
+    <select id="findByTeacherId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, c.`course_name`,
+               (SELECT COUNT(*) FROM `submission` s WHERE s.`assignment_id` = a.`id`) AS submit_count,
+               (SELECT COUNT(*) FROM `course_student` cs2 WHERE cs2.`course_id` = a.`course_id`) AS total_count
+        FROM `assignment` a
+        INNER JOIN `course` c ON a.`course_id` = c.`id`
+        WHERE c.`teacher_id` = #{teacherId}
+        <if test="title != null and title != ''">
+            AND a.`title` LIKE CONCAT('%', #{title}, '%')
+        </if>
+        <if test="courseId != null">
+            AND a.`course_id` = #{courseId}
+        </if>
+        ORDER BY a.`create_time` DESC
+    </select>
+
+    <!-- 根据学生ID查询作业列表 -->
+    <select id="findByStudentId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, c.`course_name`,
+               (SELECT COUNT(*) FROM `submission` s WHERE s.`assignment_id` = a.`id`) AS submit_count,
+               (SELECT COUNT(*) FROM `course_student` cs2 WHERE cs2.`course_id` = a.`course_id`) AS total_count,
+               (SELECT COALESCE(sub.`status`, 0) FROM `submission` sub WHERE sub.`assignment_id` = a.`id` AND sub.`student_id` = #{studentId} LIMIT 1) AS submit_status
+        FROM `assignment` a
+        INNER JOIN `course` c ON a.`course_id` = c.`id`
+        INNER JOIN `course_student` cs ON c.`id` = cs.`course_id`
+        WHERE cs.`student_id` = #{studentId}
+        <if test="title != null and title != ''">
+            AND a.`title` LIKE CONCAT('%', #{title}, '%')
+        </if>
+        <if test="courseId != null">
+            AND a.`course_id` = #{courseId}
+        </if>
+        ORDER BY a.`deadline` DESC
+    </select>
+
+    <!-- 条件查询作业列表（管理员视图） -->
+    <select id="findList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, c.`course_name`,
+               (SELECT COUNT(*) FROM `submission` s WHERE s.`assignment_id` = a.`id`) AS submit_count,
+               (SELECT COUNT(*) FROM `course_student` cs2 WHERE cs2.`course_id` = a.`course_id`) AS total_count
+        FROM `assignment` a
+        LEFT JOIN `course` c ON a.`course_id` = c.`id`
+        <where>
+            <if test="title != null and title != ''">
+                AND a.`title` LIKE CONCAT('%', #{title}, '%')
+            </if>
+            <if test="courseId != null">
+                AND a.`course_id` = #{courseId}
+            </if>
+        </where>
+        ORDER BY a.`create_time` DESC
+    </select>
+
+    <!-- 新增作业 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `assignment` (`title`, `description`, `course_id`, `file_type`,
+            `deadline`, `create_time`, `update_time`)
+        VALUES (#{title}, #{description}, #{courseId}, #{fileType},
+            #{deadline}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新作业 -->
+    <update id="update">
+        UPDATE `assignment`
+        <set>
+            <if test="title != null and title != ''">
+                `title` = #{title},
+            </if>
+            <if test="description != null">
+                `description` = #{description},
+            </if>
+            <if test="courseId != null">
+                `course_id` = #{courseId},
+            </if>
+            <if test="fileType != null">
+                `file_type` = #{fileType},
+            </if>
+            <if test="deadline != null">
+                `deadline` = #{deadline},
+            </if>
+            `update_time` = NOW()
+        </set>
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 根据ID删除作业 -->
+    <delete id="deleteById">
+        DELETE FROM `assignment` WHERE `id` = #{id}
+    </delete>
+
+    <!-- 统计作业总数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM `assignment`
+    </select>
+
+    <!-- 统计最近N天内创建的作业数量 -->
+    <select id="countRecentDays" resultType="int">
+        SELECT COUNT(*) FROM `assignment`
+        WHERE `create_time` >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+    </select>
+
+</mapper>

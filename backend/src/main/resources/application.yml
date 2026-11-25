@@ -1,0 +1,60 @@
+# ============================
+# 学生作业管理和抄袭检测系统 - 应用配置文件
+# ============================
+
+server:
+  # 服务端口号
+  port: 8888
+
+spring:
+  # 数据源配置（MySQL 数据库连接）
+  datasource:
+    url: jdbc:mysql://localhost:3306/homework_system?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # 文件上传大小限制配置
+  servlet:
+    multipart:
+      max-file-size: 50MB        # 单个文件最大 50MB
+      max-request-size: 50MB     # 单次请求最大 50MB
+
+  # Jackson JSON 序列化配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss   # 日期格式化格式
+    time-zone: Asia/Shanghai             # 时区设置为东八区
+
+# MyBatis 配置
+mybatis:
+  mapper-locations: classpath:mapper/*.xml          # Mapper XML 文件扫描路径
+  type-aliases-package: com.homework.entity          # 实体类别名包路径
+  configuration:
+    map-underscore-to-camel-case: true               # 开启驼峰命名自动映射（数据库下划线 -> Java 驼峰）
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # SQL 日志输出到控制台（开发环境使用）
+
+# PageHelper 分页插件配置
+pagehelper:
+  helper-dialect: mysql            # 数据库方言：MySQL
+  reasonable: true                 # 合理化分页参数（页码<=0 查第一页，>=总页数查最后一页）
+  support-methods-arguments: true  # 支持通过方法参数传递分页参数
+
+# 文件上传存储路径
+file:
+  upload-path: ${user.dir}/
+
+# JWT（JSON Web Token）认证配置
+jwt:
+  secret: homeworkSystemSecretKey2026VeryLongAndSecure   # JWT 签名密钥
+  expiration: 86400000                                    # Token 有效期：24小时（毫秒）
+
+# AI 大模型（阿里云 DashScope / 通义千问）配置
+ai:
+  dashscope:
+    api-key: sk-00bb250e2d80427482e2c5579410a3e3                            # API 密钥
+    chat-url: https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions  # 对话接口地址
+    embedding-url: https://dashscope.aliyuncs.com/compatible-mode/v1/embeddings    # 文本向量（Embedding）接口地址
+    text-model: qwen-turbo                                                   # 文本模型
+    vision-model: qwen-vl-plus                                               # 视觉模型（支持图片识别）
+    embedding-model: text-embedding-v2                                       # 文本向量模型（用于语义特征向量提取）
+    http-timeout: 30                                                         # HTTP 请求超时时间（秒）

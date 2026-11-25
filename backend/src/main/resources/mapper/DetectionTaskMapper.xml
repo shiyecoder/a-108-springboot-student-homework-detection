@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 抄袭检测任务Mapper XML映射文件 -->
+<mapper namespace="com.homework.mapper.DetectionTaskMapper">
+
+    <!-- 检测任务结果映射 -->
+    <resultMap id="BaseResultMap" type="com.homework.entity.DetectionTask">
+        <id column="id" property="id"/>
+        <result column="assignment_id" property="assignmentId"/>
+        <result column="teacher_id" property="teacherId"/>
+        <result column="status" property="status"/>
+        <result column="threshold" property="threshold"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="assignment_title" property="assignmentTitle"/>
+        <result column="course_name" property="courseName"/>
+        <result column="result_count" property="resultCount"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        t.`id`, t.`assignment_id`, t.`teacher_id`, t.`status`, t.`threshold`,
+        t.`start_time`, t.`end_time`, t.`create_time`
+    </sql>
+
+    <!-- 根据ID查询检测任务 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               a.`title` AS assignment_title, c.`course_name`,
+               (SELECT COUNT(*) FROM `detection_result` dr WHERE dr.`task_id` = t.`id`) AS result_count
+        FROM `detection_task` t
+        LEFT JOIN `assignment` a ON t.`assignment_id` = a.`id`
+        LEFT JOIN `course` c ON a.`course_id` = c.`id`
+        WHERE t.`id` = #{id}
+    </select>
+
+    <!-- 条件查询检测任务列表 -->
+    <select id="findList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               a.`title` AS assignment_title, c.`course_name`,
+               (SELECT COUNT(*) FROM `detection_result` dr WHERE dr.`task_id` = t.`id`) AS result_count
+        FROM `detection_task` t
+        LEFT JOIN `assignment` a ON t.`assignment_id` = a.`id`
+        LEFT JOIN `course` c ON a.`course_id` = c.`id`
+        <where>
+            <if test="assignmentId != null">
+                AND t.`assignment_id` = #{assignmentId}
+            </if>
+            <if test="status != null">
+                AND t.`status` = #{status}
+            </if>
+        </where>
+        ORDER BY t.`create_time` DESC
+    </select>
+
+    <!-- 根据教师ID查询检测任务列表 -->
+    <select id="findByTeacherId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               a.`title` AS assignment_title, c.`course_name`,
+               (SELECT COUNT(*) FROM `detection_result` dr WHERE dr.`task_id` = t.`id`) AS result_count
+        FROM `detection_task` t
+        LEFT JOIN `assignment` a ON t.`assignment_id` = a.`id`
+        LEFT JOIN `course` c ON a.`course_id` = c.`id`
+        WHERE t.`teacher_id` = #{teacherId}
+        <if test="status != null">
+            AND t.`status` = #{status}
+        </if>
+        ORDER BY t.`create_time` DESC
+    </select>
+
+    <!-- 新增检测任务 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `detection_task` (`assignment_id`, `teacher_id`, `status`,
+            `threshold`, `start_time`, `end_time`, `create_time`)
+        VALUES (#{assignmentId}, #{teacherId}, #{status},
+            #{threshold}, #{startTime}, #{endTime}, NOW())
+    </insert>
+
+    <!-- 更新检测任务 -->
+    <update id="update">
+        UPDATE `detection_task`
+        <set>
+            <if test="status != null">
+                `status` = #{status},
+            </if>
+            <if test="threshold != null">
+                `threshold` = #{threshold},
+            </if>
+            <if test="startTime != null">
+                `start_time` = #{startTime},
+            </if>
+            <if test="endTime != null">
+                `end_time` = #{endTime},
+            </if>
+        </set>
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 统计检测任务总数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM `detection_task`
+    </select>
+
+    <!-- 根据状态统计检测任务数量 -->
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM `detection_task` WHERE `status` = #{status}
+    </select>
+
+</mapper>

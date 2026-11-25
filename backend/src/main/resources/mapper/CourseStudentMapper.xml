@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 课程-学生关联Mapper XML映射文件 -->
+<mapper namespace="com.homework.mapper.CourseStudentMapper">
+
+    <!-- 课程学生结果映射 -->
+    <resultMap id="BaseResultMap" type="com.homework.entity.CourseStudent">
+        <id column="id" property="id"/>
+        <result column="course_id" property="courseId"/>
+        <result column="student_id" property="studentId"/>
+        <result column="join_time" property="joinTime"/>
+        <result column="student_name" property="studentName"/>
+        <result column="username" property="username"/>
+    </resultMap>
+
+    <!-- 根据课程ID查询选课学生列表 -->
+    <select id="findByCourseId" resultMap="BaseResultMap">
+        SELECT cs.`id`, cs.`course_id`, cs.`student_id`, cs.`join_time`,
+               u.`real_name` AS student_name, u.`username`
+        FROM `course_student` cs
+        INNER JOIN `sys_user` u ON cs.`student_id` = u.`id`
+        WHERE cs.`course_id` = #{courseId}
+        ORDER BY cs.`join_time` DESC
+    </select>
+
+    <!-- 根据课程ID和学生ID查询选课记录 -->
+    <select id="findByCourseIdAndStudentId" resultMap="BaseResultMap">
+        SELECT cs.`id`, cs.`course_id`, cs.`student_id`, cs.`join_time`,
+               u.`real_name` AS student_name, u.`username`
+        FROM `course_student` cs
+        INNER JOIN `sys_user` u ON cs.`student_id` = u.`id`
+        WHERE cs.`course_id` = #{courseId} AND cs.`student_id` = #{studentId}
+    </select>
+
+    <!-- 新增选课记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `course_student` (`course_id`, `student_id`, `join_time`)
+        VALUES (#{courseId}, #{studentId}, NOW())
+    </insert>
+
+    <!-- 根据课程ID和学生ID删除选课记录 -->
+    <delete id="deleteByCourseIdAndStudentId">
+        DELETE FROM `course_student`
+        WHERE `course_id` = #{courseId} AND `student_id` = #{studentId}
+    </delete>
+
+    <!-- 根据课程ID统计选课人数 -->
+    <select id="countByCourseId" resultType="int">
+        SELECT COUNT(*) FROM `course_student` WHERE `course_id` = #{courseId}
+    </select>
+
+    <!-- 根据学生ID统计选课数量 -->
+    <select id="countByStudentId" resultType="int">
+        SELECT COUNT(*) FROM `course_student` WHERE `student_id` = #{studentId}
+    </select>
+
+</mapper>

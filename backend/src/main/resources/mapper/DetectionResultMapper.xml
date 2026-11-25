@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 抄袭检测结果Mapper XML映射文件 -->
+<mapper namespace="com.homework.mapper.DetectionResultMapper">
+
+    <!-- 检测结果映射 -->
+    <resultMap id="BaseResultMap" type="com.homework.entity.DetectionResult">
+        <id column="id" property="id"/>
+        <result column="task_id" property="taskId"/>
+        <result column="submission_id_a" property="submissionIdA"/>
+        <result column="submission_id_b" property="submissionIdB"/>
+        <result column="similarity" property="similarity"/>
+        <result column="detail" property="detail"/>
+        <result column="detect_type" property="detectType"/>
+        <result column="student_name_a" property="studentNameA"/>
+        <result column="student_name_b" property="studentNameB"/>
+        <result column="file_name_a" property="fileNameA"/>
+        <result column="file_name_b" property="fileNameB"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        r.`id`, r.`task_id`, r.`submission_id_a`, r.`submission_id_b`,
+        r.`similarity`, r.`detail`, r.`detect_type`
+    </sql>
+
+    <!-- 根据ID查询检测结果 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               ua.`real_name` AS student_name_a, ub.`real_name` AS student_name_b,
+               sa.`file_name` AS file_name_a, sb.`file_name` AS file_name_b
+        FROM `detection_result` r
+        LEFT JOIN `submission` sa ON r.`submission_id_a` = sa.`id`
+        LEFT JOIN `submission` sb ON r.`submission_id_b` = sb.`id`
+        LEFT JOIN `sys_user` ua ON sa.`student_id` = ua.`id`
+        LEFT JOIN `sys_user` ub ON sb.`student_id` = ub.`id`
+        WHERE r.`id` = #{id}
+    </select>
+
+    <!-- 根据任务ID查询检测结果列表 -->
+    <select id="findByTaskId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               ua.`real_name` AS student_name_a, ub.`real_name` AS student_name_b,
+               sa.`file_name` AS file_name_a, sb.`file_name` AS file_name_b
+        FROM `detection_result` r
+        LEFT JOIN `submission` sa ON r.`submission_id_a` = sa.`id`
+        LEFT JOIN `submission` sb ON r.`submission_id_b` = sb.`id`
+        LEFT JOIN `sys_user` ua ON sa.`student_id` = ua.`id`
+        LEFT JOIN `sys_user` ub ON sb.`student_id` = ub.`id`
+        WHERE r.`task_id` = #{taskId}
+        ORDER BY r.`similarity` DESC
+    </select>
+
+    <!-- 新增检测结果 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `detection_result` (`task_id`, `submission_id_a`, `submission_id_b`,
+            `similarity`, `detail`, `detect_type`)
+        VALUES (#{taskId}, #{submissionIdA}, #{submissionIdB},
+            #{similarity}, #{detail}, #{detectType})
+    </insert>
+
+    <!-- 批量新增检测结果 -->
+    <insert id="batchInsert">
+        INSERT INTO `detection_result` (`task_id`, `submission_id_a`, `submission_id_b`,
+            `similarity`, `detail`, `detect_type`)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.taskId}, #{item.submissionIdA}, #{item.submissionIdB},
+             #{item.similarity}, #{item.detail}, #{item.detectType})
+        </foreach>
+    </insert>
+
+    <!-- 根据任务ID删除检测结果 -->
+    <delete id="deleteByTaskId">
+        DELETE FROM `detection_result` WHERE `task_id` = #{taskId}
+    </delete>
+
+    <!-- 获取相似度分布统计 -->
+    <select id="getSimilarityDistribution" resultType="java.util.Map">
+        SELECT
+            CASE
+                WHEN `similarity` &lt; 20 THEN '0-20'
+                WHEN `similarity` &lt; 40 THEN '20-40'
+                WHEN `similarity` &lt; 60 THEN '40-60'
+                WHEN `similarity` &lt; 80 THEN '60-80'
+                ELSE '80-100'
+            END AS `range`,
+            COUNT(*) AS `count`
+        FROM `detection_result`
+        WHERE `task_id` = #{taskId}
+        GROUP BY `range`
+        ORDER BY `range` ASC
+    </select>
+
+    <!-- 获取任务的平均相似度 -->
+    <select id="getAvgSimilarityByTaskId" resultType="java.lang.Double">
+        SELECT ROUND(AVG(`similarity`), 2)
+        FROM `detection_result`
+        WHERE `task_id` = #{taskId}
+    </select>
+
+</mapper>

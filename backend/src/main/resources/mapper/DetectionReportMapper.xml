@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 抄袭检测报告Mapper XML映射文件 -->
+<mapper namespace="com.homework.mapper.DetectionReportMapper">
+
+    <!-- 检测报告结果映射 -->
+    <resultMap id="BaseResultMap" type="com.homework.entity.DetectionReport">
+        <id column="id" property="id"/>
+        <result column="task_id" property="taskId"/>
+        <result column="report_path" property="reportPath"/>
+        <result column="create_time" property="createTime"/>
+        <result column="assignment_title" property="assignmentTitle"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        r.`id`, r.`task_id`, r.`report_path`, r.`create_time`
+    </sql>
+
+    <!-- 根据ID查询检测报告 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               a.`title` AS assignment_title
+        FROM `detection_report` r
+        LEFT JOIN `detection_task` t ON r.`task_id` = t.`id`
+        LEFT JOIN `assignment` a ON t.`assignment_id` = a.`id`
+        WHERE r.`id` = #{id}
+    </select>
+
+    <!-- 根据任务ID查询检测报告 -->
+    <select id="findByTaskId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               a.`title` AS assignment_title
+        FROM `detection_report` r
+        LEFT JOIN `detection_task` t ON r.`task_id` = t.`id`
+        LEFT JOIN `assignment` a ON t.`assignment_id` = a.`id`
+        WHERE r.`task_id` = #{taskId}
+    </select>
+
+    <!-- 查询检测报告列表 -->
+    <select id="findList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               a.`title` AS assignment_title
+        FROM `detection_report` r
+        LEFT JOIN `detection_task` t ON r.`task_id` = t.`id`
+        LEFT JOIN `assignment` a ON t.`assignment_id` = a.`id`
+        ORDER BY r.`create_time` DESC
+    </select>
+
+    <!-- 新增检测报告 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `detection_report` (`task_id`, `report_path`, `create_time`)
+        VALUES (#{taskId}, #{reportPath}, NOW())
+    </insert>
+
+    <!-- 根据任务ID删除检测报告 -->
+    <delete id="deleteByTaskId">
+        DELETE FROM `detection_report` WHERE `task_id` = #{taskId}
+    </delete>
+
+</mapper>

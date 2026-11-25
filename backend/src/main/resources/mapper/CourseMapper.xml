@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 课程Mapper XML映射文件 -->
+<mapper namespace="com.homework.mapper.CourseMapper">
+
+    <!-- 课程结果映射 -->
+    <resultMap id="BaseResultMap" type="com.homework.entity.Course">
+        <id column="id" property="id"/>
+        <result column="course_name" property="courseName"/>
+        <result column="description" property="description"/>
+        <result column="semester" property="semester"/>
+        <result column="course_code" property="courseCode"/>
+        <result column="teacher_id" property="teacherId"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="teacher_name" property="teacherName"/>
+        <result column="student_count" property="studentCount"/>
+        <result column="join_time" property="joinTime"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        c.`id`, c.`course_name`, c.`description`, c.`semester`, c.`course_code`,
+        c.`teacher_id`, c.`status`, c.`create_time`, c.`update_time`
+    </sql>
+
+    <!-- 根据ID查询课程 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, u.`real_name` AS teacher_name
+        FROM `course` c
+        LEFT JOIN `sys_user` u ON c.`teacher_id` = u.`id`
+        WHERE c.`id` = #{id}
+    </select>
+
+    <!-- 根据课程编号查询课程 -->
+    <select id="findByCourseCode" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, u.`real_name` AS teacher_name
+        FROM `course` c
+        LEFT JOIN `sys_user` u ON c.`teacher_id` = u.`id`
+        WHERE c.`course_code` = #{courseCode}
+    </select>
+
+    <!-- 根据教师ID查询课程列表 -->
+    <select id="findByTeacherId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, u.`real_name` AS teacher_name,
+               (SELECT COUNT(*) FROM `course_student` WHERE `course_id` = c.`id`) AS student_count
+        FROM `course` c
+        LEFT JOIN `sys_user` u ON c.`teacher_id` = u.`id`
+        WHERE c.`teacher_id` = #{teacherId}
+        <if test="courseName != null and courseName != ''">
+            AND c.`course_name` LIKE CONCAT('%', #{courseName}, '%')
+        </if>
+        ORDER BY c.`create_time` DESC
+    </select>
+
+    <!-- 根据学生ID查询课程列表 -->
+    <select id="findByStudentId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, u.`real_name` AS teacher_name,
+               cs.`join_time` AS join_time
+        FROM `course` c
+        INNER JOIN `course_student` cs ON c.`id` = cs.`course_id`
+        LEFT JOIN `sys_user` u ON c.`teacher_id` = u.`id`
+        WHERE cs.`student_id` = #{studentId}
+        <if test="courseName != null and courseName != ''">
+            AND c.`course_name` LIKE CONCAT('%', #{courseName}, '%')
+        </if>
+        ORDER BY c.`create_time` DESC
+    </select>
+
+    <!-- 条件查询课程列表（管理员视图） -->
+    <select id="findList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>, u.`real_name` AS teacher_name,
+               (SELECT COUNT(*) FROM `course_student` WHERE `course_id` = c.`id`) AS student_count
+        FROM `course` c
+        LEFT JOIN `sys_user` u ON c.`teacher_id` = u.`id`
+        <where>
+            <if test="courseName != null and courseName != ''">
+                AND c.`course_name` LIKE CONCAT('%', #{courseName}, '%')
+            </if>
+            <if test="teacherId != null">
+                AND c.`teacher_id` = #{teacherId}
+            </if>
+        </where>
+        ORDER BY c.`create_time` DESC
+    </select>
+
+    <!-- 新增课程 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `course` (`course_name`, `description`, `semester`, `course_code`,
+            `teacher_id`, `status`, `create_time`, `update_time`)
+        VALUES (#{courseName}, #{description}, #{semester}, #{courseCode},
+            #{teacherId}, #{status}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新课程 -->
+    <update id="update">
+        UPDATE `course`
+        <set>
+            <if test="courseName != null and courseName != ''">
+                `course_name` = #{courseName},
+            </if>
+            <if test="description != null">
+                `description` = #{description},
+            </if>
+            <if test="semester != null">
+                `semester` = #{semester},
+            </if>
+            <if test="courseCode != null">
+                `course_code` = #{courseCode},
+            </if>
+            <if test="teacherId != null">
+                `teacher_id` = #{teacherId},
+            </if>
+            <if test="status != null">
+                `status` = #{status},
+            </if>
+            `update_time` = NOW()
+        </set>
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 根据ID删除课程 -->
+    <delete id="deleteById">
+        DELETE FROM `course` WHERE `id` = #{id}
+    </delete>
+
+    <!-- 统计课程总数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM `course`
+    </select>
+
+    <!-- 生成课程编号 -->
+    <select id="generateCourseCode" resultType="java.lang.String">
+        SELECT CONCAT('CRS', LPAD(IFNULL(MAX(`id`), 0) + 1, 6, '0')) FROM `course`
+    </select>
+
+</mapper>

@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 成绩/评分Mapper XML映射文件 -->
+<mapper namespace="com.homework.mapper.GradeMapper">
+
+    <!-- 成绩结果映射 -->
+    <resultMap id="BaseResultMap" type="com.homework.entity.Grade">
+        <id column="id" property="id"/>
+        <result column="submission_id" property="submissionId"/>
+        <result column="score" property="score"/>
+        <result column="comment" property="comment"/>
+        <result column="teacher_id" property="teacherId"/>
+        <result column="grade_time" property="gradeTime"/>
+        <result column="student_name" property="studentName"/>
+        <result column="assignment_title" property="assignmentTitle"/>
+        <result column="username" property="username"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        g.`id`, g.`submission_id`, g.`score`, g.`comment`, g.`teacher_id`, g.`grade_time`
+    </sql>
+
+    <!-- 根据ID查询成绩 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               u.`real_name` AS student_name, a.`title` AS assignment_title
+        FROM `grade` g
+        LEFT JOIN `submission` s ON g.`submission_id` = s.`id`
+        LEFT JOIN `sys_user` u ON s.`student_id` = u.`id`
+        LEFT JOIN `assignment` a ON s.`assignment_id` = a.`id`
+        WHERE g.`id` = #{id}
+    </select>
+
+    <!-- 根据提交记录ID查询成绩 -->
+    <select id="findBySubmissionId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `grade` g
+        WHERE g.`submission_id` = #{submissionId}
+    </select>
+
+    <!-- 根据作业ID查询成绩列表 -->
+    <select id="findByAssignmentId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               u.`real_name` AS student_name, u.`username` AS username, a.`title` AS assignment_title
+        FROM `grade` g
+        INNER JOIN `submission` s ON g.`submission_id` = s.`id`
+        INNER JOIN `sys_user` u ON s.`student_id` = u.`id`
+        INNER JOIN `assignment` a ON s.`assignment_id` = a.`id`
+        WHERE s.`assignment_id` = #{assignmentId}
+        ORDER BY g.`score` DESC
+    </select>
+
+    <!-- 根据学生ID查询成绩列表 -->
+    <select id="findByStudentId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               a.`title` AS assignment_title
+        FROM `grade` g
+        INNER JOIN `submission` s ON g.`submission_id` = s.`id`
+        INNER JOIN `assignment` a ON s.`assignment_id` = a.`id`
+        WHERE s.`student_id` = #{studentId}
+        ORDER BY g.`grade_time` DESC
+    </select>
+
+    <!-- 新增成绩 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `grade` (`submission_id`, `score`, `comment`, `teacher_id`, `grade_time`)
+        VALUES (#{submissionId}, #{score}, #{comment}, #{teacherId}, NOW())
+    </insert>
+
+    <!-- 更新成绩 -->
+    <update id="update">
+        UPDATE `grade`
+        <set>
+            <if test="score != null">
+                `score` = #{score},
+            </if>
+            <if test="comment != null">
+                `comment` = #{comment},
+            </if>
+            <if test="teacherId != null">
+                `teacher_id` = #{teacherId},
+            </if>
+            `grade_time` = NOW()
+        </set>
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 获取作业成绩统计 -->
+    <select id="getStatsByAssignmentId" resultType="java.util.Map">
+        SELECT
+            ROUND(AVG(g.`score`), 2) AS avgScore,
+            MAX(g.`score`) AS maxScore,
+            MIN(g.`score`) AS minScore,
+            COUNT(*) AS gradedCount
+        FROM `grade` g
+        INNER JOIN `submission` s ON g.`submission_id` = s.`id`
+        WHERE s.`assignment_id` = #{assignmentId}
+    </select>
+
+    <!-- 获取作业成绩分数段分布 -->
+    <select id="getScoreDistribution" resultType="java.util.Map">
+        SELECT
+            CASE
+                WHEN g.`score` &lt; 60 THEN '0-59'
+                WHEN g.`score` &lt; 70 THEN '60-69'
+                WHEN g.`score` &lt; 80 THEN '70-79'
+                WHEN g.`score` &lt; 90 THEN '80-89'
+                ELSE '90-100'
+            END AS `range`,
+            COUNT(*) AS `count`
+        FROM `grade` g
+        INNER JOIN `submission` s ON g.`submission_id` = s.`id`
+        <where>
+            <if test="assignmentId != null">
+                AND s.`assignment_id` = #{assignmentId}
+            </if>
+        </where>
+        GROUP BY `range`
+        ORDER BY `range` ASC
+    </select>
+
+    <!-- 获取学生成绩趋势 -->
+    <select id="getGradeTrend" resultType="java.util.Map">
+        SELECT a.`title` AS assignmentTitle,
+               g.`score` AS score,
+               a.`create_time` AS createTime
+        FROM `grade` g
+        INNER JOIN `submission` s ON g.`submission_id` = s.`id`
+        INNER JOIN `assignment` a ON s.`assignment_id` = a.`id`
+        <where>
+            <if test="courseId != null">
+                AND a.`course_id` = #{courseId}
+            </if>
+            <if test="studentId != null">
+                AND s.`student_id` = #{studentId}
+            </if>
+        </where>
+        ORDER BY a.`create_time` ASC
+    </select>
+
+    <!-- 获取学生的平均成绩 -->
+    <select id="getAvgScoreByStudentId" resultType="java.lang.Double">
+        SELECT AVG(g.`score`)
+        FROM `grade` g
+        INNER JOIN `submission` s ON g.`submission_id` = s.`id`
+        WHERE s.`student_id` = #{studentId}
+    </select>
+
+</mapper>

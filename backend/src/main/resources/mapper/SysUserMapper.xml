@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 系统用户Mapper XML映射文件 -->
+<mapper namespace="com.homework.mapper.SysUserMapper">
+
+    <!-- 用户结果映射 -->
+    <resultMap id="BaseResultMap" type="com.homework.entity.SysUser">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="real_name" property="realName"/>
+        <result column="avatar" property="avatar"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="student_no" property="studentNo"/>
+        <result column="staff_no" property="staffNo"/>
+        <result column="major" property="major"/>
+        <result column="role_id" property="roleId"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        `id`, `username`, `password`, `real_name`, `avatar`, `phone`, `email`,
+        `student_no`, `staff_no`, `major`,
+        `role_id`, `status`, `create_time`, `update_time`
+    </sql>
+
+    <!-- 根据ID查询用户 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `sys_user`
+        WHERE `id` = #{id}
+    </select>
+
+    <!-- 根据用户名查询用户 -->
+    <select id="findByUsername" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `sys_user`
+        WHERE `username` = #{username}
+    </select>
+
+    <!-- 条件查询用户列表 -->
+    <select id="findList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `sys_user`
+        <where>
+            <if test="username != null and username != ''">
+                AND `username` LIKE CONCAT('%', #{username}, '%')
+            </if>
+            <if test="realName != null and realName != ''">
+                AND `real_name` LIKE CONCAT('%', #{realName}, '%')
+            </if>
+            <if test="roleId != null">
+                AND `role_id` = #{roleId}
+            </if>
+        </where>
+        ORDER BY `create_time` DESC
+    </select>
+
+    <!-- 新增用户 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `sys_user` (`username`, `password`, `real_name`, `avatar`,
+            `phone`, `email`, `student_no`, `staff_no`, `major`,
+            `role_id`, `status`, `create_time`, `update_time`)
+        VALUES (#{username}, #{password}, #{realName}, #{avatar},
+            #{phone}, #{email}, #{studentNo}, #{staffNo}, #{major},
+            #{roleId}, #{status}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新用户信息（动态更新非空字段） -->
+    <update id="update">
+        UPDATE `sys_user`
+        <set>
+            <if test="username != null and username != ''">
+                `username` = #{username},
+            </if>
+            <if test="realName != null and realName != ''">
+                `real_name` = #{realName},
+            </if>
+            <if test="avatar != null">
+                `avatar` = #{avatar},
+            </if>
+            <if test="phone != null">
+                `phone` = #{phone},
+            </if>
+            <if test="email != null">
+                `email` = #{email},
+            </if>
+            <if test="studentNo != null">
+                `student_no` = #{studentNo},
+            </if>
+            <if test="staffNo != null">
+                `staff_no` = #{staffNo},
+            </if>
+            <if test="major != null">
+                `major` = #{major},
+            </if>
+            <if test="roleId != null">
+                `role_id` = #{roleId},
+            </if>
+            <if test="status != null">
+                `status` = #{status},
+            </if>
+            `update_time` = NOW()
+        </set>
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 根据ID删除用户 -->
+    <delete id="deleteById">
+        DELETE FROM `sys_user` WHERE `id` = #{id}
+    </delete>
+
+    <!-- 更新用户头像 -->
+    <update id="updateAvatar">
+        UPDATE `sys_user`
+        SET `avatar` = #{avatar}, `update_time` = NOW()
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 更新用户密码 -->
+    <update id="updatePassword">
+        UPDATE `sys_user`
+        SET `password` = #{password}, `update_time` = NOW()
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 根据角色ID统计用户数量 -->
+    <select id="countByRoleId" resultType="int">
+        SELECT COUNT(*) FROM `sys_user` WHERE `role_id` = #{roleId}
+    </select>
+
+    <!-- 统计用户总数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM `sys_user`
+    </select>
+
+</mapper>

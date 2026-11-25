@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 系统角色Mapper XML映射文件 -->
+<mapper namespace="com.homework.mapper.SysRoleMapper">
+
+    <!-- 角色结果映射 -->
+    <resultMap id="BaseResultMap" type="com.homework.entity.SysRole">
+        <id column="id" property="id"/>
+        <result column="role_name" property="roleName"/>
+        <result column="role_key" property="roleKey"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        `id`, `role_name`, `role_key`, `status`, `create_time`
+    </sql>
+
+    <!-- 根据ID查询角色 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `sys_role`
+        WHERE `id` = #{id}
+    </select>
+
+    <!-- 根据角色标识键查询角色 -->
+    <select id="findByRoleKey" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `sys_role`
+        WHERE `role_key` = #{roleKey}
+    </select>
+
+    <!-- 条件查询角色列表 -->
+    <select id="findList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `sys_role`
+        <where>
+            <if test="roleName != null and roleName != ''">
+                AND `role_name` LIKE CONCAT('%', #{roleName}, '%')
+            </if>
+        </where>
+        ORDER BY `id` ASC
+    </select>
+
+    <!-- 新增角色 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `sys_role` (`role_name`, `role_key`, `status`, `create_time`)
+        VALUES (#{roleName}, #{roleKey}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新角色 -->
+    <update id="update">
+        UPDATE `sys_role`
+        <set>
+            <if test="roleName != null and roleName != ''">
+                `role_name` = #{roleName},
+            </if>
+            <if test="roleKey != null and roleKey != ''">
+                `role_key` = #{roleKey},
+            </if>
+            <if test="status != null">
+                `status` = #{status},
+            </if>
+        </set>
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 根据ID删除角色 -->
+    <delete id="deleteById">
+        DELETE FROM `sys_role` WHERE `id` = #{id}
+    </delete>
+
+</mapper>

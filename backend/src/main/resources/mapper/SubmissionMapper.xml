@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 作业提交Mapper XML映射文件 -->
+<mapper namespace="com.homework.mapper.SubmissionMapper">
+
+    <!-- 提交记录结果映射 -->
+    <resultMap id="BaseResultMap" type="com.homework.entity.Submission">
+        <id column="id" property="id"/>
+        <result column="assignment_id" property="assignmentId"/>
+        <result column="student_id" property="studentId"/>
+        <result column="file_path" property="filePath"/>
+        <result column="file_name" property="fileName"/>
+        <result column="file_type" property="fileType"/>
+        <result column="submit_time" property="submitTime"/>
+        <result column="status" property="status"/>
+        <result column="student_name" property="studentName"/>
+        <result column="username" property="username"/>
+        <result column="score" property="score"/>
+        <result column="assignment_title" property="assignmentTitle"/>
+        <result column="comment" property="comment"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        s.`id`, s.`assignment_id`, s.`student_id`, s.`file_path`, s.`file_name`,
+        s.`file_type`, s.`submit_time`, s.`status`
+    </sql>
+
+    <!-- 根据ID查询提交记录 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               u.`real_name` AS student_name, u.`username`,
+               g.`score`, a.`title` AS assignment_title
+        FROM `submission` s
+        LEFT JOIN `sys_user` u ON s.`student_id` = u.`id`
+        LEFT JOIN `grade` g ON g.`submission_id` = s.`id`
+        LEFT JOIN `assignment` a ON s.`assignment_id` = a.`id`
+        WHERE s.`id` = #{id}
+    </select>
+
+    <!-- 根据作业ID和学生ID查询提交记录 -->
+    <select id="findByAssignmentAndStudent" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               u.`real_name` AS student_name, u.`username`,
+               g.`score`
+        FROM `submission` s
+        LEFT JOIN `sys_user` u ON s.`student_id` = u.`id`
+        LEFT JOIN `grade` g ON g.`submission_id` = s.`id`
+        WHERE s.`assignment_id` = #{assignmentId} AND s.`student_id` = #{studentId}
+    </select>
+
+    <!-- 根据作业ID查询提交列表 -->
+    <select id="findByAssignmentId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               u.`real_name` AS student_name, u.`username`,
+               g.`score`, g.`comment` AS comment
+        FROM `submission` s
+        INNER JOIN `sys_user` u ON s.`student_id` = u.`id`
+        LEFT JOIN `grade` g ON g.`submission_id` = s.`id`
+        WHERE s.`assignment_id` = #{assignmentId}
+        ORDER BY s.`submit_time` DESC
+    </select>
+
+    <!-- 根据学生ID查询提交列表 -->
+    <select id="findByStudentId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>,
+               a.`title` AS assignment_title,
+               g.`score`, g.`comment` AS comment
+        FROM `submission` s
+        INNER JOIN `assignment` a ON s.`assignment_id` = a.`id`
+        LEFT JOIN `grade` g ON g.`submission_id` = s.`id`
+        WHERE s.`student_id` = #{studentId}
+        <if test="assignmentId != null">
+            AND s.`assignment_id` = #{assignmentId}
+        </if>
+        ORDER BY s.`submit_time` DESC
+    </select>
+
+    <!-- 新增提交记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `submission` (`assignment_id`, `student_id`, `file_path`,
+            `file_name`, `file_type`, `submit_time`, `status`)
+        VALUES (#{assignmentId}, #{studentId}, #{filePath},
+            #{fileName}, #{fileType}, NOW(), #{status})
+    </insert>
+
+    <!-- 更新提交记录 -->
+    <update id="update">
+        UPDATE `submission`
+        <set>
+            <if test="filePath != null">
+                `file_path` = #{filePath},
+            </if>
+            <if test="fileName != null">
+                `file_name` = #{fileName},
+            </if>
+            <if test="fileType != null">
+                `file_type` = #{fileType},
+            </if>
+            <if test="submitTime != null">
+                `submit_time` = #{submitTime},
+            </if>
+            <if test="status != null">
+                `status` = #{status},
+            </if>
+        </set>
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 根据作业ID统计提交数量 -->
+    <select id="countByAssignmentId" resultType="int">
+        SELECT COUNT(*) FROM `submission` WHERE `assignment_id` = #{assignmentId}
+    </select>
+
+    <!-- 统计提交总数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM `submission`
+    </select>
+
+    <!-- 根据状态统计提交数量 -->
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM `submission` WHERE `status` = #{status}
+    </select>
+
+    <!-- 按日期范围统计每日提交数量 -->
+    <select id="countByDateRange" resultType="java.util.Map">
+        SELECT DATE(`submit_time`) AS `date`, COUNT(*) AS `count`
+        FROM `submission`
+        WHERE DATE(`submit_time`) BETWEEN #{startDate} AND #{endDate}
+        GROUP BY DATE(`submit_time`)
+        ORDER BY DATE(`submit_time`) ASC
+    </select>
+
+</mapper>
